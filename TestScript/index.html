@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banner 管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .btn-secondary:hover { box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .result pre {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            color: #333;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .table-container { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table th, table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+        table tr:hover { background: #f8f9fa; }
+        .status-active { color: #28a745; font-weight: 600; }
+        .status-inactive { color: #dc3545; font-weight: 600; }
+        .api-url {
+            font-family: monospace;
+            background: #f8f9fa;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #667eea;
+        }
+        .tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .pagination button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .pagination span {
+            padding: 8px 16px;
+            color: #666;
+        }
+        .search-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Banner 管理系统</h1>
+        
+        <div class="tab-container">
+            <button class="tab" onclick="showTab('queryById')">根据ID查询</button>
+            <button class="tab" onclick="showTab('queryList')">全量查询</button>
+            <button class="tab active" onclick="showTab('queryPage')">分页查询</button>
+        </div>
+
+        <div class="card">
+            <!-- 根据ID查询 -->
+            <div id="queryById" class="tab-content">
+                <h2>📋 根据ID查询 Banner</h2>
+                <div class="api-url">GET /activity/banner/queryByPk?id=xxx</div>
+                <div class="form-group">
+                    <label for="queryId">Banner ID:</label>
+                    <input type="number" id="queryId" placeholder="请输入Banner ID" value="1">
+                </div>
+                <button class="btn" onclick="queryById()">查询</button>
+                <button class="btn btn-secondary" onclick="clearResult('resultById')">清空</button>
+                <div id="resultById" class="result">
+                    <pre>点击查询按钮获取数据...</pre>
+                </div>
+            </div>
+
+            <!-- 全量查询 -->
+            <div id="queryList" class="tab-content">
+                <h2>📊 全量查询 Banner</h2>
+                <div class="api-url">POST /activity/banner/list</div>
+                <div class="search-row">
+                    <div class="form-group">
+                        <label for="listTitle">标题关键词:</label>
+                        <input type="text" id="listTitle" placeholder="搜索标题关键词">
+                    </div>
+                    <div class="form-group">
+                        <label for="listBannerType">Banner类型:</label>
+                        <select id="listBannerType">
+                            <option value="">全部</option>
+                            <option value="ACTIVITY">活动</option>
+                            <option value="HOME">首页</option>
+                            <option value="SALE">促销</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="listBannerStatus">状态:</label>
+                        <select id="listBannerStatus">
+                            <option value="">全部</option>
+                            <option value="true">启用</option>
+                            <option value="false">禁用</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn" onclick="queryList()">查询列表</button>
+                <button class="btn btn-secondary" onclick="clearResult('resultList')">清空</button>
+                <div id="resultList" class="result">
+                    <pre>点击查询按钮获取数据...</pre>
+                </div>
+            </div>
+
+            <!-- 分页查询 -->
+            <div id="queryPage" class="tab-content active">
+                <h2>📄 分页查询 Banner</h2>
+                <div class="api-url">POST /activity/banner/page</div>
+                <div class="search-row">
+                    <div class="form-group">
+                        <label for="pageNum">页码:</label>
+                        <input type="number" id="pageNum" placeholder="页码" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="pageSize">每页数量:</label>
+                        <input type="number" id="pageSize" placeholder="每页数量" value="10">
+                    </div>
+                    <div class="form-group">
+                        <label for="pageTitle">标题关键词:</label>
+                        <input type="text" id="pageTitle" placeholder="搜索标题关键词">
+                    </div>
+                    <div class="form-group">
+                        <label for="pageBannerType">Banner类型:</label>
+                        <select id="pageBannerType">
+                            <option value="">全部</option>
+                            <option value="ACTIVITY">活动</option>
+                            <option value="HOME">首页</option>
+                            <option value="SALE">促销</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="pageBannerStatus">状态:</label>
+                        <select id="pageBannerStatus">
+                            <option value="">全部</option>
+                            <option value="true">启用</option>
+                            <option value="false">禁用</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn" onclick="queryPage()">查询</button>
+                <button class="btn btn-secondary" onclick="clearResult('resultPage')">清空</button>
+                <div id="resultPage" class="result">
+                    <pre>点击查询按钮获取数据...</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:8080';
+        let currentPage = 1;
+        let currentPageSize = 10;
+        let totalPages = 1;
+        let totalRecords = 0;
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function queryById() {
+            const id = document.getElementById('queryId').value;
+            if (!id) { alert('请输入Banner ID'); return; }
+            
+            try {
+                const response = await fetch(`${BASE_URL}/activity/banner/queryByPk?id=${id}`);
+                const data = await response.json();
+                document.getElementById('resultById').innerHTML = `<pre>${formatJson(data)}</pre>`;
+            } catch (error) {
+                document.getElementById('resultById').innerHTML = `<pre style="color: red;">请求失败: ${error.message}</pre>`;
+            }
+        }
+
+        async function queryList() {
+            const request = {
+                title: document.getElementById('listTitle').value || undefined,
+                bannerType: document.getElementById('listBannerType').value || undefined,
+                bannerStatus: document.getElementById('listBannerStatus').value === '' ? undefined : 
+                    document.getElementById('listBannerStatus').value === 'true'
+            };
+            Object.keys(request).forEach(key => request[key] === undefined && delete request[key]);
+
+            try {
+                const response = await fetch(`${BASE_URL}/activity/banner/list`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request)
+                });
+                const data = await response.json();
+                document.getElementById('resultList').innerHTML = renderTable(data);
+            } catch (error) {
+                document.getElementById('resultList').innerHTML = `<pre style="color: red;">请求失败: ${error.message}</pre>`;
+            }
+        }
+
+        async function queryPage(pageNum) {
+            // 从输入框读取页码和每页数量
+            currentPage = pageNum !== undefined ? pageNum : parseInt(document.getElementById('pageNum').value) || 1;
+            currentPageSize = parseInt(document.getElementById('pageSize').value) || 10;
+            
+            // 更新输入框显示
+            document.getElementById('pageNum').value = currentPage;
+            document.getElementById('pageSize').value = currentPageSize;
+            
+            const request = {
+                page: currentPage,
+                pageSize: currentPageSize,
+                title: document.getElementById('pageTitle').value || undefined,
+                bannerType: document.getElementById('pageBannerType').value || undefined,
+                bannerStatus: document.getElementById('pageBannerStatus').value === '' ? undefined : 
+                    document.getElementById('pageBannerStatus').value === 'true'
+            };
+            Object.keys(request).forEach(key => request[key] === undefined && delete request[key]);
+
+            try {
+                const response = await fetch(`${BASE_URL}/activity/banner/page`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request)
+                });
+                const data = await response.json();
+                totalRecords = data.total || 0;
+                totalPages = Math.ceil(totalRecords / currentPageSize);
+                document.getElementById('resultPage').innerHTML = renderTable(data) + renderPagination();
+            } catch (error) {
+                document.getElementById('resultPage').innerHTML = `<pre style="color: red;">请求失败: ${error.message}</pre>`;
+            }
+        }
+
+        function renderTable(data) {
+            if (!data || !data.data || data.data.length === 0) {
+                return '<pre style="color: #666;">暂无数据</pre>';
+            }
+
+            const banners = data.data;
+            let html = `
+                <div style="margin-bottom: 10px; color: #666;">
+                    总记录数: <strong>${data.total || banners.length}</strong> 条
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>标题</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            banners.forEach(banner => {
+                html += `
+                    <tr>
+                        <td>${banner.id}</td>
+                        <td>${banner.title || '-'}</td>
+                        <td>${banner.bannerTypeName || banner.bannerType || '-'}</td>
+                        <td><span class="${banner.bannerStatus ? 'status-active' : 'status-inactive'}">
+                            ${banner.bannerStatus ? '启用' : '禁用'}
+                        </span></td>
+                        <td>${banner.createTime || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                    <strong>原始响应:</strong>
+                    <pre>${formatJson(data)}</pre>
+                </div>
+            `;
+
+            return html;
+        }
+
+        function renderPagination() {
+            let html = `
+                <div class="pagination">
+                    <button onclick="queryPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>上一页</button>
+                    <span>第 ${currentPage} / ${totalPages} 页</span>
+                    <button onclick="queryPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>下一页</button>
+                </div>
+            `;
+            return html;
+        }
+
+        function clearResult(resultId) {
+            document.getElementById(resultId).innerHTML = '<pre>点击查询按钮获取数据...</pre>';
+        }
+
+        function formatJson(obj) {
+            return JSON.stringify(obj, null, 2);
+        }
+    </script>
+</body>
+</html>
